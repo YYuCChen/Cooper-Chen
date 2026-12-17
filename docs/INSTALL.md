@@ -1,3 +1,5 @@
+**语言 / Language**　[简体中文](INSTALL.md) | [English](INSTALL.en.md)
+
 # 把 Cooper Chen 装到自己的车上
 
 [首页](../README.md) · [车内图册](SCREENS.md) · [给 AI 的说明](#ai)
@@ -10,13 +12,27 @@
 
 ## 可以直接发给 AI
 
-> 帮我从这个目录准备 Cooper Chen。先读 README.md 和 docs/INSTALL.md，检查本机依赖、主机型号、软件版本、分辨率和恢复条件，运行离线预览。列出已确认和缺失的项目。请勿索取密码、私钥、VIN 或完整诊断报告。没有我明确同意，别连接车机。获准后使用我本地已核验的 SSH 别名，从我的主机读取所需库并本机构建。先做 preflight，把备份、预计改动、恢复方法和检查结果告诉我。写入、重启、导入保养记录或卸载前都要单独确认。遇到不匹配就停，别绕过校验。
+复制下方整段。在电脑上操作，全程以仓库根目录为当前目录。先完成离线预览，连车和写入分开授权。
+
+> 请帮我在自己的 MINI 上准备 Cooper Chen V1.0。先读 README.md、docs/INSTALL.md、tools/deploy.py 和 deploy/hu.sh。只做首次安装。先报告仓库版本、工作区改动、缺失的工具与字体，运行离线预览。型号、固件、分辨率、备份、独立恢复方式或旧插件状态不明时，列出缺项并停下。
+>
+> 依次进行「离线预览 → 授权取库 → 离线构建与模拟 → 授权预检 → 确认写入 → 车主重启 → 重连验收」。逐项报告阶段、目标别名、退出码、脱敏后的通过依据或首条错误、下一步是否写入。不要用一条命令串起各阶段。只用我本地已核验的 SSH 别名，连接、写入、保养导入、重启、卸载和恢复分别征得我的同意。确认短语由我自己输入。
+>
+> 只在本机保存主机标识、运行库、日志、保养数据和备份。不要索取 VIN、私钥、密码或完整诊断报告。退出码非零、目标变化、断连、未知文件、挂载异常或启动保护触发时，停下记录当前状态。不要自动重试、替我开 SSH、跳过校验、删除保护文件、覆盖旧库、重启 HMI 或开启采集。
+
+### 动手前留一份本地记录
+
+- **目标**　记录诊断报告里的主机型号、软件版本、集成等级、屏幕分辨率和本机核验过的 SSH 别名。只向助手报告核对结果。对照[适用范围](../README.md#适用范围)，尤其注意 HU-B2 与 HU-H2 的区别。
+- **恢复**　确认驻车、P 挡、稳定供电，停止其他诊断任务和按需记录。检查独立恢复通道。写入前在本地保存并核对插件目录、服务配置与已有数据的备份，记录哪些目录原本不存在。部署工具不代做备份。
+- **现场**　记下本次源码提交或版本、本地安装包 SHA-256、各阶段结果。重启前后在本机比对 `/proc/sys/kernel/random/boot_id`，对外只报告是否变化。重新连上 SSH 或看到开机动画都不足以证明启动已切换。
+
+<a id="setup"></a>
 
 ## 1　确认型号，先离线看效果
 
 从车机「我的 MINI」或「设置」中找软件更新、版本信息等页面，记下显示的软件版本。菜单随固件而异。媒体版本、地图版本和主机型号是不同字段。
 
-再用已有的车辆诊断报告或只读识别工具查看控制单元树。确认主机条目是 **HU_ENTRYNAV2**，记录主机软件标识、集成等级和屏幕规格。不要只凭圆形边框、车型年份或 ID5 风格判断。NBT、NBT Evo、其他分辨率及改装安卓主机未在这个包内验证。
+再用已有的车辆诊断报告或只读识别工具查看控制单元树。确认主机条目是 **HU_ENTRYNAV2**，记录主机软件标识、集成等级和屏幕规格。不要只凭圆形边框、车型年份或 ID5 风格判断。NBT Evo（HU-H2）的 HMI 使用 QNX 构建。该机型、NBT、其他分辨率和改装安卓主机均不适用本流程。
 
 每位 Bimmer 请按主机和固件选择自己有权使用的 SSH 方案。下文假设已通过 ENET 建立授权的 root SSH，已独立核验主机密钥。这里不提供开通工具、密钥或解锁步骤。
 
@@ -31,23 +47,63 @@ export PATH="$(brew --prefix llvm@22)/bin:$PATH"
 bash verify.sh
 ```
 
-上例假设已安装 Homebrew LLVM 22。其他安装方式可直接设置 `READELF`、`LLVM_IFS` 和 `ZIG` 为对应程序的绝对路径。打开 `out/screens/` 检查五屏的模拟图片，确认文字和数字没有裁切。全程不用连车。
+上例假设已安装 Homebrew LLVM 22。其他安装方式可直接设置 `READELF`、`LLVM_IFS` 和 `ZIG` 为对应程序的绝对路径。打开 `out/screens/` 检查五屏的模拟图片，确认文字和数字没有裁切。预览无需连车，首次下载依赖可能需要联网。
 
-## 2　用自己车上的库构建
+<a id="runtime"></a>
+
+## 2　从本车取库，再离线构建
 
 把下面的 `my-mini` 换成本地 SSH 配置中已核验的别名。只运行 `python3 tools/runtime.py` 会离线显示 12 个必需文件。带上别名才会连接车机，读取固定清单到电脑的 `private/runtime.tar`。已有同名文件时会停止。
 
 ```sh
 python3 tools/runtime.py --from-ssh my-mini
+```
+
+看到 `Saved private/runtime.tar locally` 后可以断开 ENET。此命令检查架构、权限、文件清单与 ELF 格式，不能识别车型。固件变更或更换主机时在新的干净目录重新取库，保留原安装包，不要覆盖旧档。
+
+### 在电脑上逐条执行
+
+```sh
 bash build.sh
 python3 -B tests/helpers.py
 python3 -B tests/deploy.py private
+(cd out && shasum -a 256 -c Cooper-Chen-F56-V1.0.tar.sha256)
+python3 tools/deploy.py preflight
+```
+
+构建检查 ARM 目标、动态符号和资源。`tests/deploy.py` 在 Mac 的临时目录模拟车机，需允许创建本地 Unix 套接字。只有这个测试中的预期拒绝用例会打印 `STOP` 后继续，最终应以 `PASS install, verify, interrupted install, remove, low space, mappings and data retention` 结束。摘要检查应显示 `OK`。
+
+最后一条只核验本地包，输出 `Offline only. preflight`。**它没有访问车机。** 下文所有 `tools/deploy.py` 操作省略 `--host` 时都只做本地检查。
+
+<a id="preflight"></a>
+
+### 连回目标主机做预检
+
+重新确认 SSH 别名、主机与固件和取库时一致。经同意后执行单独的在线预检。
+
+```sh
 python3 tools/deploy.py preflight --host my-mini
 ```
 
-构建会检查 ARM 架构、动态链接符号和资源。模拟测试只在 Mac 临时目录中工作，预期拒绝用例会打印 STOP，最后一行应为 PASS。preflight 在车机临时目录暂存并校验本次构建，检查运行库、分区、空间、进程和安装冲突，无持久安装操作。任何命令失败都请先停下核对。
+工具把本次 tar 暂存到车机 `/tmp`，核对包和运行库摘要、根分区只读状态、空间与 inode、HMI 进程、插件映射及安装冲突。预检不会持久安装，也不会试运行插件。**退出码为 0 且出现 `PASS preflight`** 才能继续。它不检查 P 挡、供电、备份或车型标定，这些由车主现场确认。
 
 **保留本次完整的** `out/Cooper-Chen-F56-V1.0.tar` **及同名 .sha256 文件**，恢复时要用同一份包。安装前核对车机身份、软件与读取库时一致，确认资源余量、已备份插件目录、服务配置和已有数据，且清楚如何在 HMI 无法启动时独立恢复。已装 Gauge、MINIStats、Cooper Chen 或存在同名目录时，先单独评估迁移，切勿覆盖或盲删。
+
+<details>
+<summary>写入前核对这些位置</summary>
+
+对照 [hu.sh](../deploy/hu.sh) 检查以下路径。首次安装时若已存在同名目标，保留原件并停下查明来源。只在本机记录文件清单、摘要、权限和属主，核实备份可读。
+
+```text
+/opt/hmi/data/ro/Plugins/CooperChen/
+/etc/systemd/system/cooper-chen.service
+/etc/systemd/system/multi-user.target.wants/cooper-chen.service
+/usr/local/bin/cooper-worker
+/usr/local/bin/cc7-receiver
+/var/local/data/CooperChen/
+```
+
+</details>
 
 <a id="service"></a>
 
@@ -55,7 +111,7 @@ python3 tools/deploy.py preflight --host my-mini
 
 **没有上次换油时的发动机工时，就跳过这一步。** 开启诊断后仍可看总里程和总工时。保养页显示「待恢复」时，保养后统计和重置暂不可用。安装日期不会被记成换油日期。
 
-**手头有完整记录**，在电脑上运行 `python3 tools/seed.py`，填入保养日期、当时总里程和当时的发动机累计分钟数。仅接受 2026 年起的实际保养记录，工时须来自 DME `0x583D`（每格 6 分钟）。先确认这个计数与本车 `0x48C8` 的累计口径相容。切勿用本次启动时长或估算均速反推。
+**手头有完整记录**，在电脑上运行 `python3 tools/seed.py`，填入保养日期（`YYYY-MM-DD`）、当时总里程（km）和当时的发动机累计分钟数。仅接受 2026 年起的实际保养记录，工时须来自 DME `0x583D`（每格 6 分钟）。先确认这个计数与本车 `0x48C8` 的累计口径相容。切勿用本次启动时长或估算均速反推。
 
 生成的 `private/service.seed` 只保存在本地。首次装车时，在下一步 install 命令末尾加 `--seed` 即可随包导入。后续换油直接在保养页核对并重置，使用当时的 `0x48C8` 工时，不再需要电脑。
 
@@ -70,23 +126,72 @@ python3 tools/deploy.py preflight --host my-mini
 
 </details>
 
-## 3　安装，重启后验收
+<a id="install"></a>
 
-只在确认前两步通过后执行。所有写操作都需要在终端输入与动作对应的确认短语。脚本不自动重启。未给 `--host` 时只核对本地包。
+## 3　确认写入
+
+只在确认前两步通过后执行。核对终端显示的目标和动作，确认短语由车主本人输入。脚本不自动重启。未给 `--host` 时只核对本地包。
 
 ```sh
 python3 tools/deploy.py install --host my-mini
 ```
 
-脚本再次预检，创建应用数据目录，默认暂停诊断，安装插件、后台、按需采集器和服务，恢复只读挂载并检查文件。看到 PASS 后核实根分区只读，再按本车正常流程重启一次。确认启动已切换、主界面稳定至少 120 秒后执行：
+脚本再次预检，创建应用数据目录，默认暂停诊断，安装插件、后台、按需采集器和服务，恢复只读挂载并检查文件。看到 `PASS install` 后核对 `/proc/mounts`，挂载点 `/` 的文件系统应为 `ext4`，选项中有 `ro`。记录当前启动标识。若写入中途断开，直接转到[中断处理](#recovery)。
+
+<details>
+<summary>重启前 · 只读核对根分区并记录启动标识</summary>
+
+以下可选检查在授权后由车主在同一个 Mac 终端执行，`my-mini` 仍需换成本车别名。**安装成功后、重启之前**运行第一段。只读检查要求根分区为只读，并把本次启动标识留在当前终端，不打印原值。
+
+```sh
+cc_boot_before=$(ssh -T -o StrictHostKeyChecking=yes -o ClearAllForwardings=yes my-mini 'grep -Eq "^[^ ]+ / ext4 ro(,| )" /proc/mounts && cat /proc/sys/kernel/random/boot_id') &&
+  test -n "$cc_boot_before" && echo "ROOT RO"
+```
+
+</details>
+
+<a id="verify"></a>
+
+## 4　重启与验收
+
+确认写入完成、根分区只读且已记录启动标识后，由车主按本车正常流程重启**一次**。
+
+<details>
+<summary>重启后 · 在同一个 Mac 终端核对启动标识是否变化</summary>
+
+**重启后**，重新核对目标。得到重连授权后再运行第二段。只有出现 `BOOT CHANGED` 才表示两次启动标识不同，仍需检查本次日志和 `verify`。任一步失败或原终端丢失时，停止并核实现场记录。
+
+```sh
+cc_boot_after=$(ssh -T -o StrictHostKeyChecking=yes -o ClearAllForwardings=yes my-mini 'grep -Eq "^[^ ]+ / ext4 ro(,| )" /proc/mounts && cat /proc/sys/kernel/random/boot_id') &&
+  test -n "$cc_boot_after" && test -n "$cc_boot_before" &&
+  test "$cc_boot_after" != "$cc_boot_before" && echo "BOOT CHANGED"
+```
+
+</details>
+
+1. 使用同一个已核验的别名重新连接，确认主机身份不变、`boot_id` 已变。没有变化就停下检查，别连续重启。
+2. 从插件初始化算起，等 HMI 连续稳定至少 120 秒。核对 `/var/local/data/CooperChen/gauge-app.log` 本次新增的 `onInit: base onInit`，其后应出现 `stable for 120 s: crash guard reset`。旧日志或单看系统运行时间都不够。
+3. 确认根分区仍为只读，再执行验收。
 
 ```sh
 python3 tools/deploy.py verify --host my-mini
 ```
 
-验收包括已安装文件摘要、服务进程、套接字、插件加载映射和启动保护。另核对本次启动日志确有新的初始化及稳定记录。进入「MINI 互联应用 → Cooper Chen」，驻车检查各页、旋钮返回和原车音频。需要补充诊断数据时，在「故障检查」中打开「诊断采集」。诊断开关与按需记录是两件事，正常使用无需启动采集器。
+看到 `PASS verify` 后再上屏检查。脚本验收包括已安装文件摘要、服务进程、套接字、插件加载映射和启动保护。进入「MINI 互联应用 → Cooper Chen」，驻车检查各页、旋钮返回和原车音频。需要补充诊断数据时，在「故障检查」中打开「诊断采集」。诊断开关与按需记录是两件事，正常使用无需启动采集器。
 
-## 卸载和中断处理
+<a id="recovery"></a>
+
+## 失败时先判断停在哪一步
+
+| 现场信号 | 下一步 |
+| --- | --- |
+| `digest`、`Local archive changed` | 区分本地 tar、暂存包和运行库。核对目标主机、固件及原始摘要。不要改写摘要让校验通过。 |
+| `unexpected`、`mapping busy`、`plugin mapping still resident` | 可能有旧插件、数据或仍在使用的库。保留文件，核对路径、进程和映射，停止首次安装。 |
+| `space or inodes`、`root not ro`、`remount ro` | 停止写入，检查对应分区、可用 inode 和只读状态。不要让助手自行清理或强制挂载。 |
+| `short uptime`、`120s stability evidence missing` | 核对本次启动标识及最新初始化后的稳定记录。只在确认正常且等待时间足够后重新验收。 |
+| 安装中断、启动保护触发、黑屏或反复重启 | 保留原包和最后成功阶段。不要删除 `app-guard`、`app.disable` 或个人数据。必要时使用独立恢复通道。 |
+
+### 正常卸载与中断处理
 
 仅在驻车、备份、稳定供电、能独立恢复且仍保留原安装包的条件下进行。暂停诊断，结束按需记录，确认启动保护已解除。使用相同的 `python3 tools/deploy.py 动作 --host my-mini`，按顺序逐项执行。
 
@@ -96,6 +201,6 @@ python3 tools/deploy.py verify --host my-mini
 | 正常重启一次后 | `unpark`，然后 `ready` | 确认映射已卸载，再还原入口供文件校验 |
 | 仍未加载时 | `remove`，然后 `empty` | 移除匹配的程序与服务，保留个人数据 |
 
-每一步成功后再继续。若安装中断，不要反复重试。核实挂载、程序映射、残留文件和本次包一致后，才可评估 `recover-parts` 清理已识别的安装残片。它不会删除个人数据目录，后续首次安装检查可能因此停止。遇到未知文件、启动保护触发、只读恢复失败或黑屏时，停止自动化，使用事先准备的独立恢复途径。
+正常卸载会留下数据目录，因此 `empty` 通过也不代表能重新走首次安装。每一步成功后再继续。若安装中断，不要反复重试。核实挂载、程序映射、残留文件和本次包一致后，才可评估 `recover-parts` 清理已识别的安装残片。它不会删除个人数据目录，后续首次安装检查可能因此停止。遇到未知文件、启动保护触发、只读恢复失败或黑屏时，停止自动化，使用事先准备的独立恢复途径。
 
 **隐私**　只在本地保存运行库、保养记录、编译产物和采集数据。不要把 `private/`、`work/`、`out/`、`src/cc_atlas.inc`、SSH 配置或原车日志提交到仓库，也不要把整个工作目录交给云端 AI。
