@@ -1,0 +1,15 @@
+.DS_Store
+.venv/
+__pycache__/
+*.pyc
+/private/
+/work/
+/out/
+/src/cc_atlas.inc
+*.seed
+*.tar
+*.zip
+*.pem
+*.key
+*.log
+.env*

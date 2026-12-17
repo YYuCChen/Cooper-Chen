@@ -1,0 +1,13 @@
+Cooper Chen · Copyright (c) 2026 YYuCChen
+Required Notice: Copyright (c) 2026 cerary (https://github.com/cerary/MINI-EntryNav2-MINIStats)
+MINI-EntryNav2-JCW-Gauge by cerary, 48ebaeee4a262a89e9f1deed3d2c76b0e0991406
+Based on MGD4096/Gauge-App-for-NBTEvo-and-EntryNav2
+MINI-EntryNav2-MINIStats by cerary, 4c7ea00c193ac8297ba42064347ee6557630114e
+PolyForm Noncommercial License 1.0.0, see LICENSE. Preserve all notices.
+https://github.com/cerary/MINI-EntryNav2-JCW-Gauge
+https://github.com/MGD4096/Gauge-App-for-NBTEvo-and-EntryNav2
+Gauge framework, renderer and build tools adapted for five screens.
+MINIStats transport, native lists and dictionary adapted for read-only diagnostics.
+See res/jcw-native/OFL.txt for the upstream Noto Sans SC notice.
+System fonts and generated glyph tables are not distributed.
+Photos by YYuCChen. Independent project, unaffiliated with BMW or MINI.

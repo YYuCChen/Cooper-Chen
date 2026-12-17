@@ -1,0 +1,16 @@
+[Unit]
+Description=Cooper Chen read-only data worker
+After=vmostd.service
+Wants=vmostd.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/cooper-worker
+Environment="LD_LIBRARY_PATH=/usr/local/lib"
+Restart=on-failure
+RestartSec=5
+StandardOutput=null
+StandardError=null
+
+[Install]
+WantedBy=multi-user.target
