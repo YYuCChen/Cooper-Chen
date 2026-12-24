@@ -85,7 +85,7 @@ files.update({'FILES':arm.manifest(files),'installed.sha':manifest(installed),
 for n in ('sample.sh','hu.sh','seed.sh'):files[n]=P('deploy',n).read_bytes()
 for n in ('NOTICE','LICENSE'):files[n]=P(n).read_bytes()
 files['SHA256SUMS']=manifest(files)
-target=out/'Cooper-Chen-F56-V1.0.tar'
+target=out/'Cooper-Chen-F56-V1.1.tar'
 add(target,files)
 with tarfile.open(target) as t:
     assert {m.name:regular(t,m.name) for m in t}==files

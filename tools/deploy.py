@@ -9,7 +9,7 @@ import tarfile
 from seed import validate
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKAGE = ROOT / "out/Cooper-Chen-F56-V1.0.tar"
+PACKAGE = ROOT / "out/Cooper-Chen-F56-V1.1.tar"
 CHECKS = ("preflight", "empty", "ready", "verify")
 WRITES = ("install", "init-service", "park", "unpark", "remove", "recover-parts")
 

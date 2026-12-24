@@ -131,44 +131,112 @@ void saveDueFiles() {
 }
 
 // ---- crash guard (EntryNav2) ----------------------------------------------------------------------------------------
-// create() appends a line to app-guard; once the HMI has run kStableAfterS with the app, the render loop deletes the
-// file. kCrashGuardMax lines = HmiMain3D went down that many times shortly after loading this app: create() refuses
-// and iDrive starts without it (the scheme entry-aad uses on the same head unit). NBT Evo: no-op.
 void storageStartRun() {
     g_initAt = monoSec();
     g_savedAt = monoSec();
 }
 
 #ifdef GAUGE_ENTRYNAV2
+// EntryNav2: count unconfirmed starts, never infer elapsed time from wall time.
+// P = pending, R = render + CDS healthy, B = bypass for this kernel boot.
+// A bypass buys one trial on a different boot. A failed trial goes back
+// to bypass without allowing a new burst of three failing launches.
+#ifndef CC_BOOT_PATH
+#define CC_BOOT_PATH "/proc/sys/kernel/random/boot_id"
+#endif
 namespace {
 bool g_stableMarked = false;
-} // namespace
+bool g_checkReady = false;
+char g_boot[40];
+int g_attempt;
+
+bool validBoot(const char* s) {
+    for (int i=0;i<36;++i) {
+        bool dash = i==8 || i==13 || i==18 || i==23;
+        if (!s[i] || (dash ? s[i]!='-' : !strchr("0123456789abcdef",s[i]))) return false;
+    }
+    return s[36]==0;
+}
+
+bool saveGuard(char phase) {
+    char text[64];
+    int n=snprintf(text,sizeof text,"%c %d %s\n",phase,g_attempt,g_boot);
+    return n>0 && (size_t)n<sizeof text && writeFileAtomically(kAppGuard,text,true);
+}
+
+bool previousGuard(int& count, char& phase, bool& same) {
+    FILE* f=fopen(kAppGuard,"r");
+    if (!f) return errno==ENOENT;
+    char b[96]={};
+    size_t n=fread(b,1,sizeof b,f);
+    bool ok=!ferror(f) && n && n<sizeof b && b[n-1]=='\n' && !memchr(b,0,n);
+    fclose(f);
+    if (!ok) return false;
+    if (n==41 && strchr("PRB",b[0]) && b[1]==' ' && b[3]==' ') {
+        b[40]=0;
+        if (!validBoot(b+4)) return false;
+        phase=b[0]; count=b[2]-'0'; same=!strcmp(b+4,g_boot);
+        return count>=1 && count<=kCrashGuardMax && (phase!='B' || count==kCrashGuardMax);
+    }
+    // V1.0 wrote one decimal timestamp per launch. Order is unreliable.
+    for (char* p=b; *p;) {
+        size_t digits=strspn(p,"0123456789");
+        if (!digits || digits>10 || p[digits]!='\n' || ++count>kCrashGuardMax) return false;
+        p+=digits+1;
+    }
+    return true;
+}
+}
 
 bool crashGuardAllows() {
-    int lines = 0;
-    FILE* f = fopen(kAppGuard, "r");
-    if (!f && errno != ENOENT) return false;
-    if (f) {
-        char b[64];
-        while (fgets(b, sizeof(b), f)) ++lines;
-        if (ferror(f)) { fclose(f); return false; }
-        fclose(f);
-    }
-    if (lines >= kCrashGuardMax) {
-        elog("crash guard: the HMI restarted %d times shortly after loading this app: app turned off. Check the log, "
-             "then remove %s and restart the unit.", lines, kAppGuard);
+    if (!readSmallFile(CC_BOOT_PATH,g_boot,sizeof g_boot) ||
+        strlen(g_boot)!=37 || g_boot[36]!='\n') return false;
+    g_boot[36]=0;
+    int count=0;
+    bool same=false;
+    char phase='P';
+    if (!validBoot(g_boot) || !previousGuard(count,phase,same)) {
+        elog("guard: invalid boot or guard record");
         return false;
     }
-    f = fopen(kAppGuard, "a");
-    if (!f) return false;
-    bool ok = fprintf(f, "%ld\n", (long)time(NULL)) > 0 && fflush(f)==0 && fsync(fileno(f))==0;
-    if (fclose(f) || !ok) return false;
-    g_stableMarked = false;
+    if (phase=='B') {
+        if (same) return false;
+        count=kCrashGuardMax-1;
+        elog("guard: new boot, one recovery trial");
+    } else if (phase=='R' && !same) {
+        count=0;
+    }
+    if (count>=kCrashGuardMax) {
+        g_attempt=kCrashGuardMax;
+        if (!saveGuard('B')) elog("guard: cannot persist bypass");
+        elog("guard: skip this boot after %d unconfirmed starts",count);
+        return false;
+    }
+    g_attempt=count+1;
+    if (!saveGuard('P')) return false;
+    g_initAt=-1;
+    g_stableMarked=false;
+    g_checkReady=true;
     return true;
 }
 
 void markStableWhenDue() {
-    if (g_stableMarked || g_initAt < 0 || monoSec() - g_initAt < kStableAfterS) return;
+    if (g_stableMarked || g_initAt<0) return;
+    long age=monoSec()-g_initAt;
+    if (age<kStableAfterS) {
+        if (g_checkReady && age>=10) {
+            bool healthy;
+            {
+                MutexLock lock(g_dataMutex);
+                healthy=g_state.metrics.hasRpm && g_state.metrics.hasGear;
+            }
+            if (healthy) {
+                g_checkReady=false;
+                if (!saveGuard('R')) elog("guard: readiness write failed");
+            }
+        }
+        return;
+    }
     if (unlink(kAppGuard) && errno!=ENOENT) { g_initAt=monoSec(); elog("guard reset failed"); return; }
     g_stableMarked = true;
     elog("stable for %ld s: crash guard reset", kStableAfterS);

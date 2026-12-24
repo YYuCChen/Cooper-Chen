@@ -6,9 +6,11 @@
 
 A native instrument panel for the factory EntryNav2 head unit in a MINI F56. The RHMI PluginApp draws five gauges and uses two factory lists for service records and fault codes. It subscribes to CDS events and sends read-only diagnostic requests over MOST.
 
-`V1.0` · `F56 Cooper S / B48 / 7DCT` · `HU_ENTRYNAV2 / 1280×480 / ARMv7` · `PolyForm-Noncommercial-1.0.0`
+`V1.1` · `F56 Cooper S / B48 / 7DCT` · `HU_ENTRYNAV2 / 1280×480 / ARMv7` · `PolyForm-Noncommercial-1.0.0`
 
 [Compatibility](#compatibility) · [Seven screens](#screens) · [Repository layout](#repository-layout) · [Offline cross-compilation](#offline-cross-compilation) · [Deployment](#deployment) · [AI instructions](docs/INSTALL.en.md#ai)
+
+**V1.1 improves startup protection for short moves and allows a retry on a later cold boot.** [Upgrade advice and options for V1.0 owners](docs/INSTALL.en.md#startup-guard)
 
 ## Credits
 
@@ -24,7 +26,7 @@ Thanks to cerary (TAO) and MGD4096. I replaced the performance timer with a driv
 
 **Check the head unit in your diagnostic report first.** MINI lists two different EVO units on [page 1 of SIM 65 10 15](https://static.nhtsa.gov/odi/tsbs/2021/MC-10204665-9999.pdf#page=1).
 
-| Head unit | Cooper Chen V1.0 |
+| Head unit | Cooper Chen V1.1 |
 | --- | --- |
 | ENTRY NAV EVO (HU-B2, EntryNav2 / EntryEVO) | Target platform. The reference car is one F56 Cooper S with a B48, seven-speed DCT, 1280×480 display and ARMv7 Linux. |
 | EntryNav2 in other BMWs and MINIs | Unverified. Check display resolution, firmware and runtime libraries. Gear encoding, diagnostic data and tank capacity may differ. |
@@ -162,10 +164,10 @@ For an installation, [read the libraries from your own head unit](docs/INSTALL.e
 bash build.sh
 python3 -B tests/helpers.py
 python3 -B tests/deploy.py private
-(cd out && shasum -a 256 -c Cooper-Chen-F56-V1.0.tar.sha256)
+(cd out && shasum -a 256 -c Cooper-Chen-F56-V1.1.tar.sha256)
 ```
 
-Zig 0.15.2 targets `arm-linux-gnueabihf.2.15` for `libCooperChen.so`, `cooper-worker` and the optional `cc7-receiver`. The build checks symbols and resources. Keep `out/Cooper-Chen-F56-V1.0.tar` and its `.sha256` file for removal or recovery. The source distribution excludes factory libraries, generated system glyphs and installable packages.
+Zig 0.15.2 targets `arm-linux-gnueabihf.2.15` for `libCooperChen.so`, `cooper-worker` and the optional `cc7-receiver`. The build checks symbols and resources. Keep `out/Cooper-Chen-F56-V1.1.tar` and its `.sha256` file for removal or recovery. The source distribution excludes factory libraries, generated system glyphs and installable packages.
 
 ## Deployment
 
@@ -188,8 +190,8 @@ Polling starts paused. After verification, open 故障检查 (fault codes) and e
 
 | Component | Evidence |
 | --- | --- |
-| Reference build behind V1.0 | Installed and rebooted while parked on one F56 |
-| Recompiled V1.0 | All 32 simulated images, worker and receiver matched the reference. Only the version string changed in the front end. This rebuild has yet to run in the car. |
+| V1.1 startup guard | One parked F56 confirmed the early health marker, 120-second reset and menu operation. Repeated short starts and recovery after lockout were simulated only. |
+| V1.1 release source | The in-car candidate still displayed V1.0. The relabelled build passed offline checks with 32 matching images. It has not been installed separately. |
 | General installation and removal scripts | Offline simulation only |
 | Other cars and transmissions | Untested |
 

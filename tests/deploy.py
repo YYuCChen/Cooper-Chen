@@ -53,7 +53,7 @@ with tempfile.TemporaryDirectory(dir='work') as tmp:
     assert sh.count('\nop=$1')==1
     for v in ('7',):
         d=w/v;d.mkdir()
-        package=P('out/Cooper-Chen-F56-V1.0.tar')
+        package=P('out/Cooper-Chen-F56-V1.1.tar')
         with tarfile.open(package) as t:
             for m in t:
                 assert m.isfile() and '..' not in m.name and not m.name.startswith('/')

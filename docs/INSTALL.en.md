@@ -8,13 +8,29 @@ This guide covers a first installation on a MINI F56 Cooper S with **HU_ENTRYNAV
 
 The plugin loads inside the factory HMI. Incompatible libraries or insufficient resources can cause a blank screen or restart loop. Park in P and maintain stable power. Have backups and a recovery method that works even if the HMI fails. Stop at the offline preview if you cannot recover independently, the unit is unidentified or another tool is using diagnostics.
 
+<a id="startup-guard"></a>
+
+## V1.1 startup protection and options for V1.0 owners
+
+On one F56 the menu entry disappeared while the installed files were intact and the worker was running. Three launches lacked the 120-second stability record. The guard blocked the fourth. Short moves in a repair shop could explain this pattern, but the logs cannot identify the cause of each interruption.
+
+**What changed?** Starting about 10 seconds after initialisation, a render tick with valid RPM and gear data marks the session healthy. The next distinct system boot then starts with a fresh count. Interface restarts within the same boot still count. After three unconfirmed launches the guard skips the next attempt for the rest of that boot. A new boot ID permits one retry. Full verification still requires 120 stable seconds.
+
+**Limits.** Early power loss, late data or stalled rendering can prevent the early check. Cycling the ignition or waking the display may leave the boot ID unchanged. A full system crash after the early check may go uncounted. Manual disablement, damaged records and storage faults need separate investigation.
+
+### Already running V1.0?
+
+- **Frequent short moves or a previous lockout** make V1.1 worth considering. Confirm the old version works and its guard has cleared. Keep the exact package and checksum, back up the app and personal data, and have an installer familiar with recovery assess the migration. Avoid first-install steps on an existing installation. Never overwrite a loaded library.
+- **Staying on V1.0** is reasonable if it works well. Around a series of short moves, allow at least 120 uninterrupted seconds after the plugin loads during normal use. The gauge page can stay closed. Look for a new `stable for 120 s: crash guard reset` after initialisation.
+- **Entry already missing?** Preserve the package and data. Ask the installer to check `/var/local/data/CooperChen/gauge-app.log` for `app turned off` and inspect `app-guard` and any manual disable marker. Waiting cannot clear an active V1.0 lockout. Only after ruling out a real crash and confirming backups and independent recovery, the installer can rename the guard file for safekeeping while parked with stable power, reboot normally once and verify the entry and 120-second reset. Keep the directory and manual disable markers intact. Stop and investigate a blank screen, restart loop or recurring lockout.
+
 <a id="ai"></a>
 
 ## Instructions for an AI assistant
 
 Copy the following three paragraphs. Run the commands on the computer from the repository root.
 
-> Help me prepare Cooper Chen V1.0 for my own MINI. Read README.en.md, docs/INSTALL.en.md, tools/deploy.py and deploy/hu.sh first. First installation only. Report the source revision, local changes, missing tools and fonts, then run the offline preview. If the model, firmware, resolution, backups, recovery method or previous installation status is unknown, list the gaps and stop.
+> Help me prepare Cooper Chen V1.1 for my own MINI. Read README.en.md, docs/INSTALL.en.md, tools/deploy.py and deploy/hu.sh first. First installation only. Report the source revision, local changes, missing tools and fonts, then run the offline preview. If the model, firmware, resolution, backups, recovery method or previous installation status is unknown, list the gaps and stop.
 >
 > Proceed in stages. Preview offline → obtain approval to read the libraries → build and simulate offline → obtain approval for online preflight → confirm installation → wait for the owner to reboot → reconnect and verify. For each stage report the stage, target alias, exit code, redacted evidence or first error, and whether the next action writes to the unit. Do not chain stages. Use only my verified local SSH alias. Ask separately before connecting, writing, importing records, rebooting, removing software or attempting recovery. I will type any confirmation myself.
 >
@@ -65,7 +81,7 @@ After `Saved private/runtime.tar locally`, you can disconnect ENET. The tool che
 bash build.sh
 python3 -B tests/helpers.py
 python3 -B tests/deploy.py private
-(cd out && shasum -a 256 -c Cooper-Chen-F56-V1.0.tar.sha256)
+(cd out && shasum -a 256 -c Cooper-Chen-F56-V1.1.tar.sha256)
 python3 tools/deploy.py preflight
 ```
 
@@ -85,7 +101,7 @@ python3 tools/deploy.py preflight --host my-mini
 
 The tool stages this archive in `/tmp` and checks package and runtime hashes, the read-only root, space and inodes, HMI processes, loaded libraries and installation conflicts. It does not install or trial-run the plugin. Require **exit code 0 and `PASS preflight`**. The owner must independently check Park, power, backups and vehicle-specific calibration.
 
-Keep the exact `out/Cooper-Chen-F56-V1.0.tar` and matching `.sha256` file. Recovery depends on the original package. If Gauge, MINIStats, Cooper Chen or prior data are present, stop for a separate migration assessment. Avoid overwriting or deleting old paths.
+Keep the exact `out/Cooper-Chen-F56-V1.1.tar` and matching `.sha256` file. Recovery depends on the original package. If Gauge, MINIStats, Cooper Chen or prior data are present, stop for a separate migration assessment. Avoid overwriting or deleting old paths.
 
 <details>
 <summary>Paths to check before writing</summary>

@@ -6,9 +6,11 @@
 
 MINI F56 原厂 EntryNav2 车机上的仪表插件。五屏自绘仪表，外加保养、故障两张原生列表，以 RHMI PluginApp 的形式跑在原厂 HMI 里。数据来自 CDS 订阅和经 MOST 发出的只读诊断请求。
 
-`V1.0` · `F56 Cooper S / B48 / 7DCT` · `HU_ENTRYNAV2 / 1280×480 / ARMv7` · `PolyForm-Noncommercial-1.0.0`
+`V1.1` · `F56 Cooper S / B48 / 7DCT` · `HU_ENTRYNAV2 / 1280×480 / ARMv7` · `PolyForm-Noncommercial-1.0.0`
 
 [适用范围](#适用范围) · [七屏图解](#页面) · [仓库目录](#仓库目录) · [离线交叉编译](#离线交叉编译) · [车机部署](#车机部署) · [交给 AI](docs/INSTALL.md#ai)
+
+**V1.1 改进了短时挪车时的启动保护，触发后可在后续冷启动自动重试。** [升级建议与 V1.0 不升级的处理办法](docs/INSTALL.md#startup-guard)
 
 ## 上游
 
@@ -24,7 +26,7 @@ MINI F56 原厂 EntryNav2 车机上的仪表插件。五屏自绘仪表，外加
 
 **先看诊断报告里的主机型号。** MINI 的 [SIM 65 10 15，第 1 页](https://static.nhtsa.gov/odi/tsbs/2021/MC-10204665-9999.pdf#page=1) 把名字里都带 EVO 的两款主机分开列了。
 
-| 主机 | Cooper Chen V1.0 |
+| 主机 | Cooper Chen V1.1 |
 | --- | --- |
 | ENTRY NAV EVO（HU-B2，EntryNav2 / EntryEVO） | 目标平台。实车基准为一台 F56 Cooper S，B48、7DCT、1280×480、ARMv7 Linux。 |
 | 其他 BMW / MINI 的 EntryNav2 | 待适配。先核对分辨率、固件和运行库，再确认本车的挡位编码、诊断数据及油箱容量。 |
@@ -162,10 +164,10 @@ python3 tools/runtime.py   # 列出所需的 12 个库，不连车
 bash build.sh
 python3 -B tests/helpers.py
 python3 -B tests/deploy.py private
-(cd out && shasum -a 256 -c Cooper-Chen-F56-V1.0.tar.sha256)
+(cd out && shasum -a 256 -c Cooper-Chen-F56-V1.1.tar.sha256)
 ```
 
-Zig 0.15.2 按 `arm-linux-gnueabihf.2.15` 交叉编译前端 `libCooperChen.so`、后台 `cooper-worker` 和按需采集器 `cc7-receiver`。脚本检查动态符号和资源，生成 `out/Cooper-Chen-F56-V1.0.tar`。把它和同名 `.sha256` 一起留好，卸载时也要用。GitHub 源码包不含原车库、系统字形表或可安装的 tar。
+Zig 0.15.2 按 `arm-linux-gnueabihf.2.15` 交叉编译前端 `libCooperChen.so`、后台 `cooper-worker` 和按需采集器 `cc7-receiver`。脚本检查动态符号和资源，生成 `out/Cooper-Chen-F56-V1.1.tar`。把它和同名 `.sha256` 一起留好，卸载时也要用。GitHub 源码包不含原车库、系统字形表或可安装的 tar。
 
 ## 车机部署
 
@@ -188,8 +190,8 @@ Zig 0.15.2 按 `arm-linux-gnueabihf.2.15` 交叉编译前端 `libCooperChen.so`�
 
 | 对象 | 状态 |
 | --- | --- |
-| V1.0 所基于的装车构建 | 一台 F56 上完成驻车安装和重启验证 |
-| V1.0 重新编译的二进制（前端库仅改版本字符串） | 32 张模拟画面、后台及采集器与装车基准一致；未上车 |
+| V1.1 启动保护 | 一台 F56 驻车验证了短时健康标志、120 秒清零和页面操作。连续短启动及拦截后重试仅做模拟测试 |
+| V1.1 发布源码 | 装车候选仍显示 V1.0。更新版本标识后重新编译并离线验证，32 张模拟图一致，发布构建未另行装车 |
 | 通用安装 / 卸载脚本 | 仅离线模拟 |
 | 其他车型及非 7DCT 变速箱 | 未测试 |
 

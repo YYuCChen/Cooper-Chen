@@ -25,7 +25,7 @@
 #else
 #define ENGINE_APP_TARGET "NBT Evo"
 #endif
-#define ENGINE_APP_VERSION "Cooper Chen V1.0 " ENGINE_APP_TARGET
+#define ENGINE_APP_VERSION "Cooper Chen V1.1 " ENGINE_APP_TARGET
 
 #ifndef GAUGE_DATA_DIR
 #ifdef GAUGE_ENTRYNAV2
@@ -66,7 +66,7 @@ const char* const kAppLog = GAUGE_DATA_DIR "/gauge-app.log";
 const char* const kAppLogOld = GAUGE_DATA_DIR "/gauge-app.old.log";
 const long        kAppLogMaxBytes = 512L * 1024L;
 const char* const kAppGuard = GAUGE_DATA_DIR "/app-guard";   // crash guard, see crashGuardAllows()
-const int         kCrashGuardMax = 3;        // HMI starts without kStableAfterS of uptime before the app turns off
+const int         kCrashGuardMax = 3;        // unconfirmed starts before a one-boot bypass
 const long        kStableAfterS = 120;
 #else
 const char* const kDisableB = "/opt/gaugeapp/app.disable";
